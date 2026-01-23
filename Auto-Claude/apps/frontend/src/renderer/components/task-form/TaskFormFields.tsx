@@ -73,8 +73,8 @@ const YOLO_MODE_OPTIONS: { value: YoloMode; labelKey: string; descriptionKey: st
  * - YOLO Mode checkbox with dropdown for mode selection
  *
  * Implements mutual exclusion:
- * - Focus Mode is disabled when a non-standard YOLO mode is selected
- * - YOLO dropdown options (except Standard) are grayed when Focus Mode is enabled
+ * - Focus Mode checkbox is disabled when a non-standard YOLO mode is selected
+ * - YOLO Mode checkbox is disabled when Focus Mode is enabled
  */
 export function ExecutionModeFields({
   prefix = '',
