@@ -1,0 +1,201 @@
+{
+  "version": "1.0",
+  "description": "Hook configuration for pre/post tool execution and session lifecycle events",
+  "global_settings": {
+    "default_timeout_ms": 30000,
+    "enabled": true,
+    "log_hook_execution": true,
+    "continue_on_error": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "id": "dangerous-command-blocker",
+        "name": "Dangerous Command Blocker",
+        "description": "Block potentially dangerous bash commands that could harm the system",
+        "enabled": true,
+        "priority": 100,
+        "handler": "handlers.pre_tool.block_dangerous_commands",
+        "timeout_ms": 5000,
+        "match_rules": {
+          "tool_names": ["Bash"],
+          "match_type": "any",
+          "command_patterns": [
+            "rm -rf /",
+            "rm -rf /*",
+            "rm -rf ~",
+            "mkfs",
+            ":(){:|:&};:",
+            "dd if=/dev/zero",
+            "chmod -R 777 /",
+            "> /dev/sda"
+          ]
+        },
+        "action": "block",
+        "block_message": "This command has been blocked for safety reasons."
+      },
+      {
+        "id": "sensitive-file-protector",
+        "name": "Sensitive File Protector",
+        "description": "Warn before modifying sensitive configuration files",
+        "enabled": true,
+        "priority": 90,
+        "handler": "handlers.pre_tool.protect_sensitive_files",
+        "timeout_ms": 5000,
+        "match_rules": {
+          "tool_names": ["Edit", "Write"],
+          "match_type": "any",
+          "file_patterns": [
+            ".env",
+            ".env.*",
+            "*.pem",
+            "*.key",
+            "**/credentials.json",
+            "**/secrets/**/*",
+            "**/config/production.*"
+          ]
+        },
+        "action": "log_warning",
+        "warning_message": "Modifying sensitive file. Ensure this change is intentional."
+      },
+      {
+        "id": "command-logger",
+        "name": "Command Logger",
+        "description": "Log all tool executions for audit purposes",
+        "enabled": true,
+        "priority": 10,
+        "handler": "handlers.pre_tool.log_command",
+        "timeout_ms": 1000,
+        "match_rules": {
+          "tool_names": ["*"],
+          "match_type": "all"
+        },
+        "action": "log"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "id": "execution-time-tracker",
+        "name": "Execution Time Tracker",
+        "description": "Track execution time for all tool calls",
+        "enabled": true,
+        "priority": 100,
+        "handler": "handlers.post_tool.track_execution_time",
+        "timeout_ms": 1000,
+        "match_rules": {
+          "tool_names": ["*"],
+          "match_type": "all"
+        }
+      },
+      {
+        "id": "error-reporter",
+        "name": "Error Reporter",
+        "description": "Log and report tool execution errors",
+        "enabled": true,
+        "priority": 90,
+        "handler": "handlers.post_tool.report_errors",
+        "timeout_ms": 5000,
+        "match_rules": {
+          "tool_names": ["*"],
+          "match_type": "all",
+          "on_error_only": true
+        }
+      },
+      {
+        "id": "file-change-tracker",
+        "name": "File Change Tracker",
+        "description": "Track all file modifications for session summary",
+        "enabled": true,
+        "priority": 80,
+        "handler": "handlers.post_tool.track_file_changes",
+        "timeout_ms": 2000,
+        "match_rules": {
+          "tool_names": ["Edit", "Write", "NotebookEdit"],
+          "match_type": "any"
+        }
+      },
+      {
+        "id": "git-operation-tracker",
+        "name": "Git Operation Tracker",
+        "description": "Track git operations (commits, pushes, etc.)",
+        "enabled": true,
+        "priority": 70,
+        "handler": "handlers.post_tool.track_git_operations",
+        "timeout_ms": 2000,
+        "match_rules": {
+          "tool_names": ["Bash"],
+          "match_type": "any",
+          "command_patterns": [
+            "git commit",
+            "git push",
+            "git merge",
+            "git rebase",
+            "git checkout",
+            "git branch"
+          ]
+        }
+      }
+    ],
+    "Stop": [
+      {
+        "id": "session-summary",
+        "name": "Session Summary Generator",
+        "description": "Generate a summary of all actions taken during the session",
+        "enabled": true,
+        "priority": 100,
+        "handler": "handlers.stop.generate_session_summary",
+        "timeout_ms": 10000
+      },
+      {
+        "id": "cleanup-temp-files",
+        "name": "Temporary File Cleanup",
+        "description": "Clean up any temporary files created during the session",
+        "enabled": true,
+        "priority": 90,
+        "handler": "handlers.stop.cleanup_temp_files",
+        "timeout_ms": 5000
+      },
+      {
+        "id": "metrics-reporter",
+        "name": "Metrics Reporter",
+        "description": "Report session metrics (duration, tools used, files modified, etc.)",
+        "enabled": true,
+        "priority": 80,
+        "handler": "handlers.stop.report_metrics",
+        "timeout_ms": 5000
+      },
+      {
+        "id": "state-persistence",
+        "name": "State Persistence",
+        "description": "Persist important session state for resume capability",
+        "enabled": true,
+        "priority": 70,
+        "handler": "handlers.stop.persist_state",
+        "timeout_ms": 10000
+      }
+    ]
+  },
+  "handler_paths": {
+    "base_path": "apps/backend/services/hooks/handlers",
+    "pre_tool": "pre_tool_handlers.py",
+    "post_tool": "post_tool_handlers.py",
+    "stop": "stop_handlers.py"
+  },
+  "contexts": {
+    "yolo_mode": {
+      "description": "Context for YOLO mode execution",
+      "disabled_hooks": ["dangerous-command-blocker"],
+      "reason": "YOLO mode allows more permissive operations"
+    },
+    "focus_mode": {
+      "description": "Context for Focus mode execution",
+      "extra_hooks": [],
+      "reason": "Focus mode uses standard hook configuration"
+    },
+    "review_mode": {
+      "description": "Context for code review operations",
+      "disabled_hooks": ["command-logger"],
+      "reason": "Reduce logging noise during reviews"
+    }
+  }
+}
