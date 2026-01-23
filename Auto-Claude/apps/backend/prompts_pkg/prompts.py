@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .rules_loader import get_rules_content_for_prompt
 from .skill_loader import SkillContext, get_skill_content_for_prompt, load_skills_for_context
 
 
@@ -105,14 +106,14 @@ def assemble_prompt_with_skills(
     exclude_contexts: list[str] | None = None,
     backend_dir: Path | None = None,
 ) -> str:
-    """Assemble an agent prompt with contextually matched skills injected.
+    """Assemble an agent prompt with rules and contextually matched skills injected.
 
-    This function takes a base prompt and enriches it with relevant skills
-    based on the agent type, file patterns being worked on, and keywords
-    extracted from the task context.
+    This function takes a base prompt and enriches it with:
+    1. Rules - always-on coding standards that are unconditionally injected
+    2. Skills - contextually matched based on agent type, file patterns, and keywords
 
     Args:
-        base_prompt: The base prompt text to enhance with skills
+        base_prompt: The base prompt text to enhance with rules and skills
         agent_type: The type of agent (e.g., 'coder', 'qa', 'architect')
         file_paths: List of file paths being worked on
         keywords: List of keywords extracted from the task context
@@ -120,8 +121,7 @@ def assemble_prompt_with_skills(
         backend_dir: Optional explicit backend directory path
 
     Returns:
-        The assembled prompt with skills injected, or the base prompt
-        if no skills matched
+        The assembled prompt with rules and skills injected
 
     Example:
         >>> base = "You are a coding assistant."
@@ -131,8 +131,16 @@ def assemble_prompt_with_skills(
         ...     file_paths=["src/components/Button.tsx"],
         ...     keywords=["react", "typescript"]
         ... )
-        >>> # prompt now includes relevant React/TypeScript skills
+        >>> # prompt now includes rules and relevant React/TypeScript skills
     """
+    result = base_prompt
+
+    # Always inject rules first (unconditional)
+    rules_content = get_rules_content_for_prompt(backend_dir=backend_dir)
+    if rules_content:
+        result = f"{result}\n\n{rules_content}"
+
+    # Then inject contextually matched skills
     skill_content = get_skill_content_for_prompt(
         agent_type=agent_type,
         file_paths=file_paths,
@@ -140,11 +148,10 @@ def assemble_prompt_with_skills(
         exclude_contexts=exclude_contexts,
         backend_dir=backend_dir,
     )
+    if skill_content:
+        result = f"{result}\n\n{skill_content}"
 
-    if not skill_content:
-        return base_prompt
-
-    return f"{base_prompt}\n\n{skill_content}"
+    return result
 
 
 def assemble_prompt_with_skill_context(
@@ -152,18 +159,19 @@ def assemble_prompt_with_skill_context(
     context: SkillContext,
     backend_dir: Path | None = None,
 ) -> str:
-    """Assemble an agent prompt with skills using a SkillContext object.
+    """Assemble an agent prompt with rules and skills using a SkillContext object.
 
     Convenience wrapper for assemble_prompt_with_skills that accepts
-    a SkillContext object instead of individual parameters.
+    a SkillContext object instead of individual parameters. Rules are
+    always injected unconditionally, while skills are matched based on context.
 
     Args:
-        base_prompt: The base prompt text to enhance with skills
+        base_prompt: The base prompt text to enhance with rules and skills
         context: A SkillContext object with all context info
         backend_dir: Optional explicit backend directory path
 
     Returns:
-        The assembled prompt with skills injected
+        The assembled prompt with rules and skills injected
 
     Example:
         >>> context = SkillContext(
@@ -176,15 +184,22 @@ def assemble_prompt_with_skill_context(
         ...     context=context
         ... )
     """
+    result = base_prompt
+
+    # Always inject rules first (unconditional)
+    rules_content = get_rules_content_for_prompt(backend_dir=backend_dir)
+    if rules_content:
+        result = f"{result}\n\n{rules_content}"
+
+    # Then inject contextually matched skills
     skill_content = get_skill_content_for_prompt(
         context=context,
         backend_dir=backend_dir,
     )
+    if skill_content:
+        result = f"{result}\n\n{skill_content}"
 
-    if not skill_content:
-        return base_prompt
-
-    return f"{base_prompt}\n\n{skill_content}"
+    return result
 
 
 def get_matched_skills_for_prompt(
@@ -236,7 +251,7 @@ def get_matched_skills_for_prompt(
     ]
 
 
-# Re-export SkillContext for convenience
+# Re-export SkillContext and rules functions for convenience
 __all__ = [
     "get_focus_mode_from_metadata",
     "get_mode_from_metadata",
@@ -244,5 +259,6 @@ __all__ = [
     "assemble_prompt_with_skills",
     "assemble_prompt_with_skill_context",
     "get_matched_skills_for_prompt",
+    "get_rules_content_for_prompt",
     "SkillContext",
 ]
