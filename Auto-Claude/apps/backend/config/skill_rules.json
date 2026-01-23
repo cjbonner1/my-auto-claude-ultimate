@@ -1,0 +1,170 @@
+{
+  "version": "1.0",
+  "description": "Skill matching rules for conditional prompt injection based on agent type, file patterns, and keywords",
+  "skills": [
+    {
+      "id": "coding-standards",
+      "file": "coding-standards.md",
+      "name": "Coding Standards",
+      "description": "Universal coding standards, best practices, and patterns for TypeScript, JavaScript, React, and Node.js development",
+      "priority": 100,
+      "enabled": true,
+      "rules": {
+        "match_type": "any",
+        "agent_types": ["coder", "qa", "architect", "planner", "code-reviewer"],
+        "file_patterns": [
+          "*.ts",
+          "*.tsx",
+          "*.js",
+          "*.jsx",
+          "*.py",
+          "*.mjs",
+          "*.cjs"
+        ],
+        "keywords": [
+          "code",
+          "implement",
+          "refactor",
+          "function",
+          "class",
+          "component",
+          "type",
+          "interface",
+          "variable",
+          "naming",
+          "style",
+          "lint",
+          "format"
+        ],
+        "exclude_contexts": []
+      }
+    },
+    {
+      "id": "backend-patterns",
+      "file": "backend-patterns.md",
+      "name": "Backend Patterns",
+      "description": "Backend architecture patterns, API design, database optimization, and server-side best practices",
+      "priority": 80,
+      "enabled": true,
+      "rules": {
+        "match_type": "any",
+        "agent_types": ["coder", "architect", "qa"],
+        "file_patterns": [
+          "*.py",
+          "**/api/**/*.ts",
+          "**/api/**/*.js",
+          "**/server/**/*",
+          "**/backend/**/*",
+          "**/routes/**/*",
+          "**/services/**/*",
+          "**/lib/api/**/*",
+          "**/db/**/*",
+          "**/database/**/*",
+          "**/models/**/*",
+          "**/repositories/**/*"
+        ],
+        "keywords": [
+          "api",
+          "endpoint",
+          "route",
+          "controller",
+          "service",
+          "repository",
+          "database",
+          "query",
+          "sql",
+          "postgres",
+          "supabase",
+          "redis",
+          "cache",
+          "authentication",
+          "auth",
+          "jwt",
+          "token",
+          "middleware",
+          "rate limit",
+          "error handling",
+          "logging",
+          "backend",
+          "server"
+        ],
+        "exclude_contexts": ["frontend-only"]
+      }
+    },
+    {
+      "id": "frontend-patterns",
+      "file": "frontend-patterns.md",
+      "name": "Frontend Patterns",
+      "description": "Frontend development patterns for React, Next.js, state management, performance optimization, and UI best practices",
+      "priority": 80,
+      "enabled": true,
+      "rules": {
+        "match_type": "any",
+        "agent_types": ["coder", "architect", "qa"],
+        "file_patterns": [
+          "*.tsx",
+          "*.jsx",
+          "**/components/**/*",
+          "**/hooks/**/*",
+          "**/pages/**/*",
+          "**/app/**/*.tsx",
+          "**/app/**/*.jsx",
+          "**/renderer/**/*",
+          "**/frontend/**/*",
+          "**/ui/**/*",
+          "**/styles/**/*"
+        ],
+        "keywords": [
+          "react",
+          "component",
+          "hook",
+          "useState",
+          "useEffect",
+          "useMemo",
+          "useCallback",
+          "context",
+          "reducer",
+          "state management",
+          "form",
+          "validation",
+          "animation",
+          "framer",
+          "styling",
+          "css",
+          "tailwind",
+          "accessibility",
+          "a11y",
+          "keyboard",
+          "focus",
+          "modal",
+          "dialog",
+          "dropdown",
+          "ui",
+          "ux",
+          "frontend",
+          "render",
+          "virtual",
+          "lazy",
+          "suspense"
+        ],
+        "exclude_contexts": ["backend-only"]
+      }
+    }
+  ],
+  "global_settings": {
+    "max_skills_per_context": 5,
+    "case_sensitive_keywords": false,
+    "match_partial_keywords": true,
+    "log_skill_matches": true
+  },
+  "contexts": {
+    "frontend-only": {
+      "description": "Context for frontend-exclusive tasks",
+      "indicators": ["frontend service", "UI only", "no backend"]
+    },
+    "backend-only": {
+      "description": "Context for backend-exclusive tasks",
+      "indicators": ["backend service", "API only", "no frontend"]
+    }
+  }
+}
