@@ -61,3 +61,35 @@ def get_mode_from_metadata(spec_dir: Path) -> str | None:
         except (json.JSONDecodeError, OSError):
             pass
     return None
+
+
+def get_yolo_mode_from_metadata(spec_dir: Path) -> bool:
+    """Read yoloMode setting from task_metadata.json.
+
+    YOLO Mode enables automatic permission granting where the agent
+    can execute commands without explicit user confirmation for each action.
+
+    Args:
+        spec_dir: Path to the spec directory containing task_metadata.json
+
+    Returns:
+        True if YOLO Mode is enabled, False otherwise (default)
+
+    Example:
+        >>> spec_dir = Path(".auto-claude/specs/001-task/")
+        >>> is_yolo_mode = get_yolo_mode_from_metadata(spec_dir)
+        >>> if is_yolo_mode:
+        ...     # Grant permissions automatically
+        ...     pass
+    """
+    metadata_path = spec_dir / "task_metadata.json"
+    if metadata_path.exists():
+        try:
+            with open(metadata_path, encoding="utf-8") as f:
+                metadata = json.load(f)
+                # Return the yoloMode value, defaulting to False for backward compatibility
+                return metadata.get("yoloMode", False)
+        except (json.JSONDecodeError, OSError):
+            # Handle corrupted or unreadable files gracefully
+            pass
+    return False
