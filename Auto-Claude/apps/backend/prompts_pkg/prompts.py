@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .skill_loader import SkillContext, get_skill_content_for_prompt, load_skills_for_context
+
 
 def get_focus_mode_from_metadata(spec_dir: Path) -> bool:
     """Read focusMode setting from task_metadata.json.
@@ -93,3 +95,154 @@ def get_yolo_mode_from_metadata(spec_dir: Path) -> bool:
             # Handle corrupted or unreadable files gracefully
             pass
     return False
+
+
+def assemble_prompt_with_skills(
+    base_prompt: str,
+    agent_type: str = "",
+    file_paths: list[str] | None = None,
+    keywords: list[str] | None = None,
+    exclude_contexts: list[str] | None = None,
+    backend_dir: Path | None = None,
+) -> str:
+    """Assemble an agent prompt with contextually matched skills injected.
+
+    This function takes a base prompt and enriches it with relevant skills
+    based on the agent type, file patterns being worked on, and keywords
+    extracted from the task context.
+
+    Args:
+        base_prompt: The base prompt text to enhance with skills
+        agent_type: The type of agent (e.g., 'coder', 'qa', 'architect')
+        file_paths: List of file paths being worked on
+        keywords: List of keywords extracted from the task context
+        exclude_contexts: List of context identifiers to exclude skills from
+        backend_dir: Optional explicit backend directory path
+
+    Returns:
+        The assembled prompt with skills injected, or the base prompt
+        if no skills matched
+
+    Example:
+        >>> base = "You are a coding assistant."
+        >>> prompt = assemble_prompt_with_skills(
+        ...     base_prompt=base,
+        ...     agent_type="coder",
+        ...     file_paths=["src/components/Button.tsx"],
+        ...     keywords=["react", "typescript"]
+        ... )
+        >>> # prompt now includes relevant React/TypeScript skills
+    """
+    skill_content = get_skill_content_for_prompt(
+        agent_type=agent_type,
+        file_paths=file_paths,
+        keywords=keywords,
+        exclude_contexts=exclude_contexts,
+        backend_dir=backend_dir,
+    )
+
+    if not skill_content:
+        return base_prompt
+
+    return f"{base_prompt}\n\n{skill_content}"
+
+
+def assemble_prompt_with_skill_context(
+    base_prompt: str,
+    context: SkillContext,
+    backend_dir: Path | None = None,
+) -> str:
+    """Assemble an agent prompt with skills using a SkillContext object.
+
+    Convenience wrapper for assemble_prompt_with_skills that accepts
+    a SkillContext object instead of individual parameters.
+
+    Args:
+        base_prompt: The base prompt text to enhance with skills
+        context: A SkillContext object with all context info
+        backend_dir: Optional explicit backend directory path
+
+    Returns:
+        The assembled prompt with skills injected
+
+    Example:
+        >>> context = SkillContext(
+        ...     agent_type="coder",
+        ...     file_paths=["src/api/routes.py"],
+        ...     keywords=["backend", "api"]
+        ... )
+        >>> prompt = assemble_prompt_with_skill_context(
+        ...     base_prompt="You are a backend developer.",
+        ...     context=context
+        ... )
+    """
+    skill_content = get_skill_content_for_prompt(
+        context=context,
+        backend_dir=backend_dir,
+    )
+
+    if not skill_content:
+        return base_prompt
+
+    return f"{base_prompt}\n\n{skill_content}"
+
+
+def get_matched_skills_for_prompt(
+    agent_type: str = "",
+    file_paths: list[str] | None = None,
+    keywords: list[str] | None = None,
+    exclude_contexts: list[str] | None = None,
+    backend_dir: Path | None = None,
+) -> list[dict]:
+    """Get matched skills with metadata for debugging/inspection.
+
+    Returns detailed information about which skills matched and why,
+    useful for debugging skill matching rules.
+
+    Args:
+        agent_type: The type of agent (e.g., 'coder', 'qa', 'architect')
+        file_paths: List of file paths being worked on
+        keywords: List of keywords extracted from the task context
+        exclude_contexts: List of context identifiers to exclude skills from
+        backend_dir: Optional explicit backend directory path
+
+    Returns:
+        List of dicts with skill info (id, name, priority, match_reasons)
+
+    Example:
+        >>> skills = get_matched_skills_for_prompt(
+        ...     agent_type="coder",
+        ...     keywords=["testing"]
+        ... )
+        >>> for skill in skills:
+        ...     print(f"{skill['name']}: {skill['match_reasons']}")
+    """
+    matched = load_skills_for_context(
+        agent_type=agent_type,
+        file_paths=file_paths,
+        keywords=keywords,
+        exclude_contexts=exclude_contexts,
+        backend_dir=backend_dir,
+    )
+
+    return [
+        {
+            "id": skill.id,
+            "name": skill.name,
+            "priority": skill.priority,
+            "match_reasons": skill.match_reasons,
+        }
+        for skill in matched
+    ]
+
+
+# Re-export SkillContext for convenience
+__all__ = [
+    "get_focus_mode_from_metadata",
+    "get_mode_from_metadata",
+    "get_yolo_mode_from_metadata",
+    "assemble_prompt_with_skills",
+    "assemble_prompt_with_skill_context",
+    "get_matched_skills_for_prompt",
+    "SkillContext",
+]
