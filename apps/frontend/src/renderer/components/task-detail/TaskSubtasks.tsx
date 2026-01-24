@@ -6,10 +6,11 @@ import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { cn, calculateProgress } from '../../lib/utils';
-import type { Task } from '../../../shared/types';
+import type { Task, TaskLogs, TaskLogEntry } from '../../../shared/types';
 
 interface TaskSubtasksProps {
   task: Task;
+  phaseLogs: TaskLogs | null;
 }
 
 function getSubtaskStatusIcon(status: string) {
@@ -25,7 +26,7 @@ function getSubtaskStatusIcon(status: string) {
   }
 }
 
-export function TaskSubtasks({ task }: TaskSubtasksProps) {
+export function TaskSubtasks({ task, phaseLogs }: TaskSubtasksProps) {
   const { t } = useTranslation(['tasks']);
   const progress = calculateProgress(task.subtasks);
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
@@ -39,6 +40,34 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
         newSet.add(subtaskId);
       }
       return newSet;
+    });
+  };
+
+  // Get logs for a specific subtask (last 10 entries)
+  const getSubtaskLogs = (subtaskId: string): TaskLogEntry[] => {
+    if (!phaseLogs) return [];
+
+    // Collect all entries from all phases that match this subtask_id
+    const allEntries: TaskLogEntry[] = [];
+    Object.values(phaseLogs.phases).forEach(phaseLog => {
+      const subtaskEntries = phaseLog.entries.filter(entry => entry.subtask_id === subtaskId);
+      allEntries.push(...subtaskEntries);
+    });
+
+    // Sort by timestamp (most recent last) and take last 10
+    return allEntries
+      .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+      .slice(-10);
+  };
+
+  // Format timestamp to readable format
+  const formatTimestamp = (timestamp: string): string => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
     });
   };
 
@@ -146,12 +175,28 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                     {/* Expandable logs section */}
                     {expandedLogs.has(subtask.id) && (
                       <div className="mt-2 p-2 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="text-xs text-muted-foreground font-mono">
-                          <p className="mb-1 font-semibold text-foreground/80">Subtask Logs:</p>
-                          {/* TODO: Display actual logs when available */}
-                          <p className="text-muted-foreground/70 italic">
-                            No logs available for this subtask yet.
-                          </p>
+                        <div className="text-xs text-muted-foreground font-mono space-y-1">
+                          <p className="mb-1 font-semibold text-foreground/80">Subtask Logs (Last 10 Entries):</p>
+                          {(() => {
+                            const logs = getSubtaskLogs(subtask.id);
+                            if (logs.length === 0) {
+                              return (
+                                <p className="text-muted-foreground/70 italic">
+                                  No logs available for this subtask yet.
+                                </p>
+                              );
+                            }
+                            return logs.map((entry, idx) => (
+                              <div key={idx} className="flex gap-2 py-0.5">
+                                <span className="text-muted-foreground/60 shrink-0">
+                                  {formatTimestamp(entry.timestamp)}
+                                </span>
+                                <span className="text-foreground/80 break-all">
+                                  {entry.content}
+                                </span>
+                              </div>
+                            ));
+                          })()}
                         </div>
                       </div>
                     )}
