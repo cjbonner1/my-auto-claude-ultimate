@@ -29,6 +29,9 @@ from yolo_modes import (
     YOLO_STAGED_THRESHOLD,
 )
 
+# Import OAuth error handling from core
+from core.auth import OAuthExpiredError
+
 
 class FocusModeContext:
     """Context for Focus Mode execution.
@@ -374,6 +377,7 @@ async def run_autonomous_agent(
     on_regression_complete: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
     on_code_review_complete: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
     on_testing_skipped: Callable[[str, str], Awaitable[None]] | None = None,
+    on_oauth_error: Callable[[OAuthExpiredError, str], Awaitable[None]] | None = None,
     execute_fn: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Run the autonomous coding agent with Focus Mode and YOLO Mode support.
@@ -405,6 +409,9 @@ async def run_autonomous_agent(
             completes (YOLO+Review mode). Receives the review result dict.
         on_testing_skipped: Optional callback called when testing is skipped
             due to YOLO mode. Receives (subtask_id, yolo_mode_name).
+        on_oauth_error: Optional callback called when OAuth authentication
+            expires during execution. Receives (OAuthExpiredError, subtask_id).
+            The workflow will be paused after calling this callback.
         execute_fn: Optional custom execution function for testing.
             If not provided, uses the default agent execution logic.
 
@@ -418,6 +425,8 @@ async def run_autonomous_agent(
             - testing_skipped_count: Number of subtasks where testing was skipped
             - code_reviews_triggered: Number of code reviews triggered (YOLO+Review)
             - stopped_early: Whether execution stopped early (due to failure/regression)
+            - oauth_paused: Whether workflow was paused due to OAuth expiration
+            - oauth_error_subtask: Subtask ID where OAuth error occurred (if any)
             - message: Human-readable summary message
 
     Example:
@@ -487,6 +496,8 @@ async def run_autonomous_agent(
     code_reviews_triggered = 0
     stopped_early = False
     subtasks_executed = 0
+    oauth_paused = False
+    oauth_error_subtask: str | None = None
 
     # Main execution loop
     while True:
@@ -508,8 +519,21 @@ async def run_autonomous_agent(
         subtask_id = subtask.get("id", "unknown")
         context.current_subtask_id = subtask_id
 
-        # Execute the subtask
-        result = await execute_subtask(subtask, execute_fn=execute_fn)
+        # Execute the subtask with OAuth error handling
+        try:
+            result = await execute_subtask(subtask, execute_fn=execute_fn)
+        except OAuthExpiredError as oauth_error:
+            # OAuth token has expired - pause workflow and notify
+            oauth_paused = True
+            oauth_error_subtask = subtask_id
+            stopped_early = True
+
+            # Call the OAuth error callback if provided
+            if on_oauth_error is not None:
+                await on_oauth_error(oauth_error, subtask_id)
+
+            # Break out of the execution loop - workflow is paused
+            break
 
         subtasks_executed += 1
 
@@ -585,8 +609,16 @@ async def run_autonomous_agent(
     else:
         mode_label = "Standard Mode"
 
+    # Handle OAuth paused state first - this takes priority in messaging
+    if oauth_paused:
+        message = (
+            f"⚠️ WORKFLOW PAUSED - OAuth authentication expired\n"
+            f"{mode_label}: {len(completed)} subtasks completed before pause.\n"
+            f"Paused on subtask: {oauth_error_subtask}\n"
+            f"Please run /login to re-authenticate, then resume the workflow."
+        )
     # Build the base message
-    if focus_mode_enabled:
+    elif focus_mode_enabled:
         if regression_failures:
             message = (
                 f"{mode_label}: {len(completed)} completed, "
@@ -633,6 +665,8 @@ async def run_autonomous_agent(
         "testing_skipped_count": testing_skipped_count,
         "code_reviews_triggered": code_reviews_triggered,
         "stopped_early": stopped_early,
+        "oauth_paused": oauth_paused,
+        "oauth_error_subtask": oauth_error_subtask,
         "message": message,
     }
 
