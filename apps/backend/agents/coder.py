@@ -134,6 +134,17 @@ async def run_autonomous_agent(
             print_status("Linear enabled but no task created for this spec", "warning")
             print()
 
+    # Detect and recover from any previous crashes or failures
+    recovery_action = watchdog.detect_and_recover()
+    if recovery_action.scenario.value != "no_recovery_needed":
+        print_status(f"Recovery: {recovery_action.message}", "info")
+        if recovery_action.action == "prompt-auth":
+            print_status("Please re-authenticate and run again", "warning")
+            return
+        elif recovery_action.action == "escalate":
+            print_status("Manual intervention required", "error")
+            return
+
     # Check if this is a fresh start or continuation
     first_run = is_first_run(spec_dir)
 
