@@ -39,6 +39,7 @@ from prompt_generator import (
 from prompts import is_first_run
 from recovery import RecoveryManager
 from security.constants import PROJECT_DIR_ENV_VAR
+from services.context_monitor import ContextMonitor
 from services.process_watchdog import ProcessWatchdog
 from task_logger import (
     LogPhase,
@@ -102,6 +103,9 @@ async def run_autonomous_agent(
 
     # Initialize process watchdog (handles state persistence and crash recovery)
     watchdog = ProcessWatchdog(spec_dir, project_dir)
+
+    # Initialize context monitor (tracks token usage and context capacity)
+    context_monitor = ContextMonitor(spec_dir)
 
     # Initialize status manager for ccstatusline
     status_manager = StatusManager(project_dir)
