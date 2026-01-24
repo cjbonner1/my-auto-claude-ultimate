@@ -95,6 +95,22 @@ export function TaskHeader({
                    task.reviewReason === 'plan_review' ? 'Approve Plan' : 'QA Issues'}
                 </Badge>
               )}
+              {/* Task progress and current work indicator */}
+              {taskProgress.total > 0 && (
+                <Badge variant="outline" className="text-xs text-muted-foreground">
+                  {taskProgress.completed}/{taskProgress.total} subtasks
+                  {currentSubtask && task.status === 'in_progress' && (
+                    <>
+                      {' • Working on #'}
+                      {task.subtasks.findIndex(st => st.id === currentSubtask.id) + 1}
+                      {': '}
+                      {currentSubtask.title.length > 30
+                        ? `${currentSubtask.title.slice(0, 30)}...`
+                        : currentSubtask.title}
+                    </>
+                  )}
+                </Badge>
+              )}
             </>
           )}
         </div>
