@@ -38,6 +38,11 @@ export function TaskHeader({
     return task.title;
   }, [task.title, t]);
 
+  // Find current in_progress subtask
+  const currentSubtask = useMemo(() => {
+    return task.subtasks?.find(subtask => subtask.status === 'in_progress');
+  }, [task.subtasks]);
+
   return (
     <div className="flex items-start justify-between p-4 pb-3">
       <div className="flex-1 min-w-0 pr-2">
