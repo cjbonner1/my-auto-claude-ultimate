@@ -42,6 +42,7 @@ from security.constants import PROJECT_DIR_ENV_VAR
 from services.context_monitor import ContextMonitor
 from services.process_watchdog import ProcessWatchdog
 from task_logger import (
+    LogEntryType,
     LogPhase,
     get_task_logger,
 )
@@ -501,6 +502,67 @@ async def run_autonomous_agent(
             # Save process state after subtask completion (success or failure)
             # This enables recovery if the process crashes before the next subtask
             watchdog.save_process_state()
+
+            # Check context capacity after subtask completion
+            # Calculate cumulative tokens from all completed subtasks
+            all_history = context_monitor._load_token_history()
+            cumulative_tokens = sum(
+                entry["tokens"] for entry in all_history.get("subtasks", [])
+            )
+
+            # Get remaining subtasks count
+            subtasks_info = count_subtasks_detailed(spec_dir)
+            subtasks_remaining = subtasks_info["total"] - subtasks_info["completed"]
+
+            # Check if we can complete the next subtask
+            capacity_check = context_monitor.check_context_capacity(
+                current_tokens=cumulative_tokens,
+                subtasks_remaining=subtasks_remaining,
+            )
+
+            # Log capacity warning if present
+            if capacity_check.warning:
+                print_status(capacity_check.warning, "warning")
+                if task_logger:
+                    task_logger.log(
+                        f"Context capacity: {capacity_check.warning}",
+                        LogEntryType.SYSTEM,
+                        LogPhase.CODING,
+                    )
+
+            # If cannot complete next subtask, pause gracefully
+            if not capacity_check.can_complete_next:
+                print()
+                print_status(
+                    f"Context limit reached at {capacity_check.utilization_percent:.1f}% "
+                    f"({cumulative_tokens:,} tokens). Pausing after current subtask.",
+                    "error"
+                )
+                print()
+                print_key_value(
+                    "Current usage", f"{cumulative_tokens:,} tokens"
+                )
+                print_key_value(
+                    "Projected usage", f"{capacity_check.projected_tokens:,} tokens"
+                )
+                print_key_value(
+                    "Subtasks remaining", str(subtasks_remaining)
+                )
+                print()
+                print(muted("The build will resume from the next subtask when you run again."))
+                print(muted(f"Command: python run.py --spec {spec_dir.name}"))
+
+                if task_logger:
+                    task_logger.log(
+                        f"Build paused due to context capacity limit. "
+                        f"Usage: {cumulative_tokens:,} tokens ({capacity_check.utilization_percent:.1f}%). "
+                        f"Resume from next subtask.",
+                        LogEntryType.SYSTEM,
+                        LogPhase.CODING,
+                    )
+
+                status_manager.update(state=BuildState.PAUSED)
+                return
 
             # Check for stuck subtasks
             attempt_count = recovery_manager.get_attempt_count(subtask_id)
