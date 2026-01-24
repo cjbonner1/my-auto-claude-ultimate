@@ -211,16 +211,21 @@ class ContextMonitor:
         # Calculate utilization percentage
         utilization = projected_tokens / self.context_limit
 
-        # Check if we can complete at least one more subtask without exceeding 80% threshold
-        next_subtask_projected = current_tokens + avg_tokens_per_subtask
-        can_complete_next = next_subtask_projected < (self.context_limit * self.WARNING_THRESHOLD)
+        # Handle edge case: zero remaining subtasks means we're done
+        if subtasks_remaining == 0:
+            can_complete_next = True
+        else:
+            # Check if we can complete at least one more subtask without exceeding 80% threshold
+            next_subtask_projected = current_tokens + avg_tokens_per_subtask
+            can_complete_next = next_subtask_projected < (self.context_limit * self.WARNING_THRESHOLD)
 
         # Generate warning if above threshold
         warning = None
         if utilization >= self.WARNING_THRESHOLD:
             if not can_complete_next:
                 warning = (
-                    f"Context limit reached. Projected usage: {projected_tokens:,} tokens "
+                    f"Context capacity warning: Context limit reached at 80%+ threshold. "
+                    f"Projected usage: {projected_tokens:,} tokens "
                     f"({utilization * 100:.1f}% of {self.context_limit:,}). "
                     f"Pausing after current subtask. "
                     f"Resume will continue from next subtask."

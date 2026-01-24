@@ -121,6 +121,10 @@ class TestContextCapacityChecks:
 
     def test_capacity_check_returns_true_under_threshold(self, context_monitor):
         """Returns can_complete_next=True when under 80% threshold."""
+        # Setup: Record history to establish 5k average
+        for i in range(5):
+            context_monitor.record_subtask_tokens(f"subtask-{i}", 5000)
+
         # Current: 100k tokens, 10 subtasks remaining @ 5k each = 150k projected
         # 150k / 200k = 75% utilization (under 80%)
         result = context_monitor.check_context_capacity(
