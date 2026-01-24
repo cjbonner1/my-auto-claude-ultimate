@@ -12,6 +12,14 @@ from agents.specialist_invoker import (
     SpecialistContext,
     SpecialistResult,
 )
+from agents.session import (
+    AgentSession,
+    SessionState,
+    run_agent_session,
+    resume_agent_session,
+    get_session_state_file,
+    list_paused_sessions,
+)
 
 __all__ = [
     # Coder exports
@@ -28,4 +36,11 @@ __all__ = [
     "SpecialistType",
     "SpecialistContext",
     "SpecialistResult",
+    # Session exports
+    "AgentSession",
+    "SessionState",
+    "run_agent_session",
+    "resume_agent_session",
+    "get_session_state_file",
+    "list_paused_sessions",
 ]
