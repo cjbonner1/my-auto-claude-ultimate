@@ -359,6 +359,14 @@ async def run_autonomous_agent(
                 if sync_spec_to_source(spec_dir, source_spec_dir):
                     print_status("Phase transition synced to main project", "success")
 
+                # Save process state after planning → coding transition
+                watchdog.save_process_state(
+                    phase="coding",
+                    current_subtask_id=None,
+                    iteration=iteration,
+                    completed=False,
+                )
+
             if not next_subtask:
                 # FIX for Issue #495: Race condition after planning phase
                 # The implementation_plan.json may not be fully flushed to disk yet,
@@ -501,7 +509,12 @@ async def run_autonomous_agent(
 
             # Save process state after subtask completion (success or failure)
             # This enables recovery if the process crashes before the next subtask
-            watchdog.save_process_state()
+            watchdog.save_process_state(
+                phase="coding",
+                current_subtask_id=subtask_id,
+                iteration=iteration,
+                completed=success,
+            )
 
             # Check context capacity after subtask completion
             # Calculate cumulative tokens from all completed subtasks
@@ -591,7 +604,12 @@ async def run_autonomous_agent(
                 print_status("Implementation plan synced to main project", "success")
 
             # Save process state after planning phase completion
-            watchdog.save_process_state()
+            watchdog.save_process_state(
+                phase="planning",
+                current_subtask_id=None,
+                iteration=iteration,
+                completed=True,
+            )
 
         # Handle session status
         if status == "complete":
@@ -606,6 +624,14 @@ async def run_autonomous_agent(
                     success=True,
                     message="All subtasks completed successfully",
                 )
+
+            # Save process state after coding → QA transition
+            watchdog.save_process_state(
+                phase="qa",
+                current_subtask_id=None,
+                iteration=iteration,
+                completed=False,
+            )
 
             if linear_task and linear_task.task_id:
                 await linear_build_complete(spec_dir)
