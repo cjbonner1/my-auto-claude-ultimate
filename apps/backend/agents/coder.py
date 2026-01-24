@@ -498,6 +498,10 @@ async def run_autonomous_agent(
                 source_spec_dir=source_spec_dir,
             )
 
+            # Save process state after subtask completion (success or failure)
+            # This enables recovery if the process crashes before the next subtask
+            watchdog.save_process_state()
+
             # Check for stuck subtasks
             attempt_count = recovery_manager.get_attempt_count(subtask_id)
             if not success and attempt_count >= 3:
@@ -523,6 +527,9 @@ async def run_autonomous_agent(
             # After planning phase, sync the newly created implementation plan back to source
             if sync_spec_to_source(spec_dir, source_spec_dir):
                 print_status("Implementation plan synced to main project", "success")
+
+            # Save process state after planning phase completion
+            watchdog.save_process_state()
 
         # Handle session status
         if status == "complete":
