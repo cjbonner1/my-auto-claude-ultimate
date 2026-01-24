@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CheckCircle2, Clock, XCircle, AlertCircle, ListChecks, FileCode, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../ui/badge';
@@ -30,6 +30,14 @@ export function TaskSubtasks({ task, phaseLogs }: TaskSubtasksProps) {
   const { t } = useTranslation(['tasks']);
   const progress = calculateProgress(task.subtasks);
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
+
+  // Auto-expand logs for the currently active subtask
+  useEffect(() => {
+    const activeSubtask = task.subtasks.find(subtask => subtask.status === 'in_progress');
+    if (activeSubtask && !expandedLogs.has(activeSubtask.id)) {
+      setExpandedLogs(prev => new Set(prev).add(activeSubtask.id));
+    }
+  }, [task.subtasks, expandedLogs]);
 
   const toggleLogs = (subtaskId: string) => {
     setExpandedLogs(prev => {
