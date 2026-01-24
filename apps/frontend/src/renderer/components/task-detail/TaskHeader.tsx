@@ -99,7 +99,7 @@ export function TaskHeader({
               {taskProgress.total > 0 && (
                 <Badge variant="outline" className="text-xs text-muted-foreground">
                   {taskProgress.completed}/{taskProgress.total} subtasks
-                  {currentSubtask && task.status === 'in_progress' && (
+                  {currentSubtask && task.status === 'in_progress' && isRunning && (
                     <>
                       {' • Working on #'}
                       {task.subtasks.findIndex(st => st.id === currentSubtask.id) + 1}
