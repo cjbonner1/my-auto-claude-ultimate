@@ -16,6 +16,7 @@ suite = unittest.TestSuite()
 suite.addTests(loader.loadTestsFromName('tests.test_skill_loader'))
 suite.addTests(loader.loadTestsFromName('tests.test_rules_loader'))
 suite.addTests(loader.loadTestsFromName('tests.test_hook_runner'))
+suite.addTests(loader.loadTestsFromName('tests.test_yolo_modes'))
 
 runner = unittest.TextTestRunner(verbosity=2)
 result = runner.run(suite)
