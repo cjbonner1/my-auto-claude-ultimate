@@ -102,7 +102,7 @@ export function TaskSubtasks({ task, phaseLogs }: TaskSubtasksProps) {
                 key={subtask.id}
                 className={cn(
                   'rounded-xl border border-border bg-secondary/30 p-3 transition-all duration-200 hover:bg-secondary/50',
-                  subtask.status === 'in_progress' && 'border-[var(--info)]/50 bg-[var(--info-light)] ring-1 ring-info/20',
+                  subtask.status === 'in_progress' && 'border-[var(--info)] border-2 bg-[var(--info-light)] ring-2 ring-info/30 shadow-lg shadow-info/20',
                   subtask.status === 'completed' && 'border-[var(--success)]/50 bg-[var(--success-light)]',
                   subtask.status === 'failed' && 'border-[var(--error)]/50 bg-[var(--error-light)]'
                 )}
@@ -120,6 +120,14 @@ export function TaskSubtasks({ task, phaseLogs }: TaskSubtasksProps) {
                       )}>
                         #{index + 1}
                       </span>
+                      {subtask.status === 'in_progress' && (
+                        <Badge
+                          variant="default"
+                          className="text-[10px] px-1.5 py-0 h-5 bg-[var(--info)] text-white font-semibold animate-pulse"
+                        >
+                          ACTIVE
+                        </Badge>
+                      )}
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="text-sm font-medium text-foreground truncate cursor-default">
