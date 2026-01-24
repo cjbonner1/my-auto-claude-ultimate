@@ -1,6 +1,8 @@
-import { CheckCircle2, Clock, XCircle, AlertCircle, ListChecks, FileCode } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, Clock, XCircle, AlertCircle, ListChecks, FileCode, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { cn, calculateProgress } from '../../lib/utils';
@@ -26,6 +28,19 @@ function getSubtaskStatusIcon(status: string) {
 export function TaskSubtasks({ task }: TaskSubtasksProps) {
   const { t } = useTranslation(['tasks']);
   const progress = calculateProgress(task.subtasks);
+  const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
+
+  const toggleLogs = (subtaskId: string) => {
+    setExpandedLogs(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(subtaskId)) {
+        newSet.delete(subtaskId);
+      } else {
+        newSet.add(subtaskId);
+      }
+      return newSet;
+    });
+  };
 
   return (
     <ScrollArea className="h-full">
@@ -109,6 +124,35 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                             </TooltipContent>
                           </Tooltip>
                         ))}
+                      </div>
+                    )}
+                    {/* Show/Hide Logs toggle button */}
+                    <div className="mt-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleLogs(subtask.id)}
+                        className="h-7 px-2 text-xs hover:bg-secondary"
+                      >
+                        {expandedLogs.has(subtask.id) ? (
+                          <ChevronDown className="h-3 w-3 mr-1" />
+                        ) : (
+                          <ChevronRight className="h-3 w-3 mr-1" />
+                        )}
+                        <FileText className="h-3 w-3 mr-1" />
+                        {expandedLogs.has(subtask.id) ? 'Hide Logs' : 'Show Logs'}
+                      </Button>
+                    </div>
+                    {/* Expandable logs section */}
+                    {expandedLogs.has(subtask.id) && (
+                      <div className="mt-2 p-2 rounded-lg bg-muted/50 border border-border/50">
+                        <div className="text-xs text-muted-foreground font-mono">
+                          <p className="mb-1 font-semibold text-foreground/80">Subtask Logs:</p>
+                          {/* TODO: Display actual logs when available */}
+                          <p className="text-muted-foreground/70 italic">
+                            No logs available for this subtask yet.
+                          </p>
+                        </div>
                       </div>
                     )}
                   </div>
