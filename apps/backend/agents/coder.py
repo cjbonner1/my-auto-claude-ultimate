@@ -39,7 +39,10 @@ from prompt_generator import (
 from prompts import is_first_run
 from recovery import RecoveryManager
 from security.constants import PROJECT_DIR_ENV_VAR
+from services.context_monitor import ContextMonitor
+from services.process_watchdog import ProcessWatchdog
 from task_logger import (
+    LogEntryType,
     LogPhase,
     get_task_logger,
 )
@@ -99,6 +102,12 @@ async def run_autonomous_agent(
     # Initialize recovery manager (handles memory persistence)
     recovery_manager = RecoveryManager(spec_dir, project_dir)
 
+    # Initialize process watchdog (handles state persistence and crash recovery)
+    watchdog = ProcessWatchdog(spec_dir, project_dir)
+
+    # Initialize context monitor (tracks token usage and context capacity)
+    context_monitor = ContextMonitor(spec_dir)
+
     # Initialize status manager for ccstatusline
     status_manager = StatusManager(project_dir)
     status_manager.set_active(spec_dir.name, BuildState.BUILDING)
@@ -129,6 +138,17 @@ async def run_autonomous_agent(
         else:
             print_status("Linear enabled but no task created for this spec", "warning")
             print()
+
+    # Detect and recover from any previous crashes or failures
+    recovery_action = watchdog.detect_and_recover()
+    if recovery_action.scenario.value != "no_recovery_needed":
+        print_status(f"Recovery: {recovery_action.message}", "info")
+        if recovery_action.action == "prompt-auth":
+            print_status("Please re-authenticate and run again", "warning")
+            return
+        elif recovery_action.action == "escalate":
+            print_status("Manual intervention required", "error")
+            return
 
     # Check if this is a fresh start or continuation
     first_run = is_first_run(spec_dir)
@@ -339,6 +359,14 @@ async def run_autonomous_agent(
                 if sync_spec_to_source(spec_dir, source_spec_dir):
                     print_status("Phase transition synced to main project", "success")
 
+                # Save process state after planning → coding transition
+                watchdog.save_process_state(
+                    phase="coding",
+                    current_subtask_id=None,
+                    iteration=iteration,
+                    completed=False,
+                )
+
             if not next_subtask:
                 # FIX for Issue #495: Race condition after planning phase
                 # The implementation_plan.json may not be fully flushed to disk yet,
@@ -479,6 +507,76 @@ async def run_autonomous_agent(
                 source_spec_dir=source_spec_dir,
             )
 
+            # Save process state after subtask completion (success or failure)
+            # This enables recovery if the process crashes before the next subtask
+            watchdog.save_process_state(
+                phase="coding",
+                current_subtask_id=subtask_id,
+                iteration=iteration,
+                completed=success,
+            )
+
+            # Check context capacity after subtask completion
+            # Calculate cumulative tokens from all completed subtasks
+            all_history = context_monitor._load_token_history()
+            cumulative_tokens = sum(
+                entry["tokens"] for entry in all_history.get("subtasks", [])
+            )
+
+            # Get remaining subtasks count
+            subtasks_info = count_subtasks_detailed(spec_dir)
+            subtasks_remaining = subtasks_info["total"] - subtasks_info["completed"]
+
+            # Check if we can complete the next subtask
+            capacity_check = context_monitor.check_context_capacity(
+                current_tokens=cumulative_tokens,
+                subtasks_remaining=subtasks_remaining,
+            )
+
+            # Log capacity warning if present
+            if capacity_check.warning:
+                print_status(capacity_check.warning, "warning")
+                if task_logger:
+                    task_logger.log(
+                        f"Context capacity: {capacity_check.warning}",
+                        LogEntryType.SYSTEM,
+                        LogPhase.CODING,
+                    )
+
+            # If cannot complete next subtask, pause gracefully
+            if not capacity_check.can_complete_next:
+                print()
+                print_status(
+                    f"Context limit reached at {capacity_check.utilization_percent:.1f}% "
+                    f"({cumulative_tokens:,} tokens). Pausing after current subtask.",
+                    "error"
+                )
+                print()
+                print_key_value(
+                    "Current usage", f"{cumulative_tokens:,} tokens"
+                )
+                print_key_value(
+                    "Projected usage", f"{capacity_check.projected_tokens:,} tokens"
+                )
+                print_key_value(
+                    "Subtasks remaining", str(subtasks_remaining)
+                )
+                print()
+                print(muted("The build will resume from the next subtask when you run again."))
+                print(muted(f"Command: python run.py --spec {spec_dir.name}"))
+
+                if task_logger:
+                    task_logger.log(
+                        f"Build paused due to context capacity limit. "
+                        f"Usage: {cumulative_tokens:,} tokens ({capacity_check.utilization_percent:.1f}%). "
+                        f"Resume from next subtask.",
+                        LogEntryType.SYSTEM,
+                        LogPhase.CODING,
+                    )
+
+                status_manager.update(state=BuildState.PAUSED)
+                return
+
             # Check for stuck subtasks
             attempt_count = recovery_manager.get_attempt_count(subtask_id)
             if not success and attempt_count >= 3:
@@ -505,6 +603,14 @@ async def run_autonomous_agent(
             if sync_spec_to_source(spec_dir, source_spec_dir):
                 print_status("Implementation plan synced to main project", "success")
 
+            # Save process state after planning phase completion
+            watchdog.save_process_state(
+                phase="planning",
+                current_subtask_id=None,
+                iteration=iteration,
+                completed=True,
+            )
+
         # Handle session status
         if status == "complete":
             # Don't emit COMPLETE here - subtasks are done but QA hasn't run yet
@@ -518,6 +624,14 @@ async def run_autonomous_agent(
                     success=True,
                     message="All subtasks completed successfully",
                 )
+
+            # Save process state after coding → QA transition
+            watchdog.save_process_state(
+                phase="qa",
+                current_subtask_id=None,
+                iteration=iteration,
+                completed=False,
+            )
 
             if linear_task and linear_task.task_id:
                 await linear_build_complete(spec_dir)

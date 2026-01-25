@@ -38,6 +38,11 @@ export function TaskHeader({
     return task.title;
   }, [task.title, t]);
 
+  // Find current in_progress subtask
+  const currentSubtask = useMemo(() => {
+    return task.subtasks?.find(subtask => subtask.status === 'in_progress');
+  }, [task.subtasks]);
+
   return (
     <div className="flex items-start justify-between p-4 pb-3">
       <div className="flex-1 min-w-0 pr-2">
@@ -88,6 +93,22 @@ export function TaskHeader({
                   {task.reviewReason === 'completed' ? 'Completed' :
                    task.reviewReason === 'errors' ? 'Has Errors' :
                    task.reviewReason === 'plan_review' ? 'Approve Plan' : 'QA Issues'}
+                </Badge>
+              )}
+              {/* Task progress and current work indicator */}
+              {taskProgress.total > 0 && (
+                <Badge variant="outline" className="text-xs text-muted-foreground">
+                  {taskProgress.completed}/{taskProgress.total} subtasks
+                  {currentSubtask && task.status === 'in_progress' && isRunning && (
+                    <>
+                      {' • Working on #'}
+                      {task.subtasks.findIndex(st => st.id === currentSubtask.id) + 1}
+                      {': '}
+                      {currentSubtask.title.length > 30
+                        ? `${currentSubtask.title.slice(0, 30)}...`
+                        : currentSubtask.title}
+                    </>
+                  )}
                 </Badge>
               )}
             </>

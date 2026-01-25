@@ -10,6 +10,7 @@ interface TaskState {
   isLoading: boolean;
   error: string | null;
   taskOrder: TaskOrderState | null;  // Per-column task ordering for kanban board
+  expandedSubtasks: Set<string>;  // Track which subtasks have their logs expanded
 
   // Actions
   setTasks: (tasks: Task[]) => void;
@@ -31,6 +32,8 @@ interface TaskState {
   loadTaskOrder: (projectId: string) => void;
   saveTaskOrder: (projectId: string) => boolean;
   clearTaskOrder: (projectId: string) => void;
+  // Subtask logs expansion
+  toggleSubtaskLogs: (id: string) => void;
 
   // Task status change listeners (for queue auto-promotion)
   registerTaskStatusChangeListener: (listener: (taskId: string, oldStatus: TaskStatus | undefined, newStatus: TaskStatus) => void) => () => void;
@@ -158,6 +161,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   isLoading: false,
   error: null,
   taskOrder: null,
+  expandedSubtasks: new Set(),
 
   setTasks: (tasks) => set({ tasks }),
 
@@ -527,7 +531,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   setError: (error) => set({ error }),
 
-  clearTasks: () => set({ tasks: [], selectedTaskId: null, taskOrder: null }),
+  clearTasks: () => set({ tasks: [], selectedTaskId: null, taskOrder: null, expandedSubtasks: new Set() }),
 
   // Task order actions for kanban drag-and-drop reordering
   setTaskOrder: (order) => set({ taskOrder: order }),
@@ -646,6 +650,18 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     } catch (error) {
       console.error('Failed to clear task order:', error);
     }
+  },
+
+  toggleSubtaskLogs: (id: string) => {
+    set((state) => {
+      const newExpandedSubtasks = new Set(state.expandedSubtasks);
+      if (newExpandedSubtasks.has(id)) {
+        newExpandedSubtasks.delete(id);
+      } else {
+        newExpandedSubtasks.add(id);
+      }
+      return { expandedSubtasks: newExpandedSubtasks };
+    });
   },
 
   getSelectedTask: () => {
