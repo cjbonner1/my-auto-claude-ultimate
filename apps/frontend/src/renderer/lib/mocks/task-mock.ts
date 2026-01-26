@@ -101,12 +101,12 @@ export const taskMock = {
 
   unwatchTaskLogs: async () => ({ success: true }),
 
-  // Event Listeners (no-op in browser)
-  onTaskProgress: () => () => {},
-  onTaskError: () => () => {},
-  onTaskLog: () => () => {},
-  onTaskStatusChange: () => () => {},
-  onTaskExecutionProgress: () => () => {},
-  onTaskLogsChanged: () => () => {},
-  onTaskLogsStream: () => () => {}
+  // Event Listeners (no-op in browser - returns cleanup function)
+  onTaskProgress: () => () => { /* no-op */ },
+  onTaskError: () => () => { /* no-op */ },
+  onTaskLog: () => () => { /* no-op */ },
+  onTaskStatusChange: () => () => { /* no-op */ },
+  onTaskExecutionProgress: () => () => { /* no-op */ },
+  onTaskLogsChanged: () => () => { /* no-op */ },
+  onTaskLogsStream: () => () => { /* no-op */ }
 };
