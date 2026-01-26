@@ -1,15 +1,32 @@
 /**
  * Mock implementation for task operations
+ *
+ * In web mode, attempts to fetch real data from the REST API server.
+ * Falls back to static mock data when the API is unavailable.
  */
 
 import type { TaskRecoveryOptions } from '../../../shared/types';
+import { fetchTasks } from '../api-client';
 import { mockTasks } from './mock-data';
 
 export const taskMock = {
-  getTasks: async (projectId: string) => ({
-    success: true,
-    data: mockTasks.filter(t => t.projectId === projectId)
-  }),
+  getTasks: async (projectId: string) => {
+    // Try to fetch from REST API first
+    const apiTasks = await fetchTasks(projectId);
+    if (apiTasks !== null) {
+      return {
+        success: true,
+        data: apiTasks
+      };
+    }
+
+    // Fallback to static mock data when API is unavailable
+    console.warn('[Browser Mock] API unavailable, using static mock data for tasks');
+    return {
+      success: true,
+      data: mockTasks.filter(t => t.projectId === projectId)
+    };
+  },
 
   createTask: async (projectId: string, title: string, description: string) => ({
     success: true,
