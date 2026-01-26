@@ -154,6 +154,8 @@ export interface TaskDraft {
   images: ImageAttachment[];
   referencedFiles: ReferencedFile[];
   requireReviewBeforeCoding?: boolean;
+  focusMode?: boolean;  // Enable Focus Mode for this task
+  yoloMode?: YoloMode;  // YOLO Mode setting for this task
   savedAt: Date;
 }
 
@@ -164,6 +166,14 @@ export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 // Re-export ThinkingLevel (defined in settings.ts) for convenience
 export type { ThinkingLevel };
 export type ModelType = 'haiku' | 'sonnet' | 'opus';
+
+// YOLO Mode types for rapid prototyping
+// - 'standard': Normal testing behavior (default)
+// - 'yolo': Skip all browser testing for fastest iteration
+// - 'yolo_review': Skip testing but add periodic code reviews every 5 tasks
+// - 'yolo_staged': Skip testing until 75% completion, then enable full testing
+export type YoloMode = 'standard' | 'yolo' | 'yolo_review' | 'yolo_staged';
+
 export type TaskCategory =
   | 'feature'
   | 'bug_fix'
@@ -224,6 +234,10 @@ export interface TaskMetadata {
 
   // Review settings
   requireReviewBeforeCoding?: boolean;  // Require human review of spec/plan before coding starts
+
+  // Execution mode settings
+  focusMode?: boolean;  // Enable Focus Mode: single-task execution with regression testing after each subtask
+  yoloMode?: YoloMode;  // YOLO Mode: skip testing for rapid prototyping (standard, yolo, yolo_review, yolo_staged)
 
   // Agent configuration (from agent profile or manual selection)
   model?: ModelType;  // Claude model to use (haiku, sonnet, opus) - used when not auto profile
