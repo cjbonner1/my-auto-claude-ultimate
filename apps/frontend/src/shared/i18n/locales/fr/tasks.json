@@ -300,5 +300,13 @@
   "referenceImages": {
     "title": "Images de référence (facultatif)",
     "description": "Ajoutez des références visuelles comme des captures d'écran ou des conceptions pour aider l'IA à comprendre vos exigences."
+  },
+  "draggableWindow": {
+    "dragToMove": "Glisser pour déplacer",
+    "resetPosition": "Réinitialiser la position",
+    "positionSaved": "Position enregistrée",
+    "dragging": "Déplacement...",
+    "dragHandle": "Poignée de déplacement - cliquez et glissez pour déplacer la fenêtre",
+    "positionReset": "Position de la fenêtre réinitialisée par défaut"
   }
 }

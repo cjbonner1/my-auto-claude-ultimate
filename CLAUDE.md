@@ -402,6 +402,47 @@ const { t } = useTranslation(['errors']);
 2. Use `namespace:section.key` format (e.g., `navigation:items.githubPRs`)
 3. Never use hardcoded strings in JSX/TSX files
 
+### Web vs App Data Behavior
+
+**IMPORTANT: The web preview mode (`npm run dev:web`) uses mock data by design. This is intentional, not a bug.**
+
+Auto Claude has two distinct frontend development modes with different data sources:
+
+| Mode | Command | Data Source | Use Case |
+|------|---------|-------------|----------|
+| **Electron App** | `npm run dev` | Real filesystem data | Full app testing, E2E testing |
+| **Web Preview** | `npm run dev:web` | Mock data | UI development, styling, component work |
+
+**Why the difference?**
+
+The web preview mode (`npm run dev:web`) runs the React frontend in a regular browser without Electron. Since the Electron IPC APIs (`window.electronAPI`) are unavailable in a browser environment, a browser mock system provides simulated data:
+
+- **Location:** `apps/frontend/src/renderer/lib/browser-mock.ts`
+- **Mock data modules:** `apps/frontend/src/renderer/lib/mocks/`
+- **Console indicator:** `[Browser Mock]` prefix in console logs
+
+**When to use each mode:**
+
+```bash
+# UI development (styling, layout, component work) - uses mock data
+npm run dev:web
+
+# Full app testing (real projects, tasks, filesystem) - uses real data
+npm run dev
+
+# E2E testing with QA agents - uses real data + remote debugging
+npm run dev:mcp
+```
+
+**Key points:**
+- Web preview shows sample projects, tasks, and data for UI development
+- Changes to mock data don't persist (in-memory only)
+- Some features requiring Electron APIs (terminal, file operations) show placeholder states
+- This separation allows rapid UI iteration without needing a real project directory
+
+**If you need real data for testing:**
+Use `npm run dev` to launch the full Electron app, which accesses your actual filesystem and project data.
+
 ### Cross-Platform Development
 
 **CRITICAL: This project supports Windows, macOS, and Linux. Platform-specific bugs are the #1 source of breakage.**

@@ -6,9 +6,11 @@
  * - TaskFormFields: Common form fields (description, title, agent profile, etc.)
  * - ClassificationFields: Task classification dropdowns
  * - useImageUpload: Hook for image paste/drop handling
+ * - DraggableTaskModal: Draggable floating task creation modal
  */
 
 export { TaskModalLayout } from './TaskModalLayout';
 export { TaskFormFields } from './TaskFormFields';
 export { ClassificationFields } from './ClassificationFields';
 export { useImageUpload } from './useImageUpload';
+export { DraggableTaskModal } from './DraggableTaskModal';

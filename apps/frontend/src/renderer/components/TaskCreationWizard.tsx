@@ -1,7 +1,7 @@
 /**
  * TaskCreationWizard - Dialog for creating new tasks
  *
- * Now uses the shared TaskModalLayout for consistent styling with other task modals,
+ * Now uses the shared DraggableTaskModal for consistent styling with other task modals,
  * and TaskFormFields for the form content.
  *
  * Features unique to creation (not in TaskEditDialog):
@@ -9,6 +9,7 @@
  * - @ mention autocomplete for file references
  * - File explorer drawer sidebar
  * - Git branch selection options
+ * - Draggable/resizable modal window with position persistence
  */
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,7 @@ import { Loader2, ChevronDown, ChevronUp, RotateCcw, FolderTree, GitBranch, Info
 import { Button } from './ui/button';
 import { Label } from './ui/label';
 import { Combobox, type ComboboxOption } from './ui/combobox';
-import { TaskModalLayout } from './task-form/TaskModalLayout';
+import { DraggableTaskModal } from './task-form/DraggableTaskModal';
 import { TaskFormFields } from './task-form/TaskFormFields';
 import { type FileReferenceData } from './task-form/useImageUpload';
 import { TaskFileExplorerDrawer } from './TaskFileExplorerDrawer';
@@ -523,12 +524,13 @@ export function TaskCreationWizard({
   );
 
   return (
-    <TaskModalLayout
+    <DraggableTaskModal
       open={open}
       onOpenChange={handleClose}
       title={t('tasks:wizard.createTitle')}
       description={t('tasks:wizard.createDescription')}
       disabled={isCreating}
+      storageKey="task-creation-wizard-position"
       sidebar={
         projectPath && (
           <TaskFileExplorerDrawer
@@ -719,6 +721,6 @@ export function TaskCreationWizard({
           </div>
         )}
       </div>
-    </TaskModalLayout>
+    </DraggableTaskModal>
   );
 }
