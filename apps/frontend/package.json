@@ -140,7 +140,7 @@
   },
   "build": {
     "appId": "com.autoclaude.ui",
-    "productName": "Auto-Claude",
+    "productName": "Auto-Claude-Ultimate",
     "npmRebuild": false,
     "artifactName": "${productName}-${version}-${platform}-${arch}.${ext}",
     "publish": [
