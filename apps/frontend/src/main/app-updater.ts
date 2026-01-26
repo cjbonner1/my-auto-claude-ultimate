@@ -206,33 +206,37 @@ export function initializeAppUpdater(window: BrowserWindow, betaUpdates = false)
   // Update Check Schedule
   // ============================================
 
-  // Check for updates 3 seconds after launch
-  const INITIAL_DELAY = 3000;
-  console.warn(`[app-updater] Will check for updates in ${INITIAL_DELAY / 1000} seconds...`);
+  // DISABLED: Automatic update checks disabled for Auto Claude Ultimate
+  // This is a forked project and should not check for updates from the upstream repo
+  // Users can still manually check for updates via the Settings page
 
-  setTimeout(() => {
-    console.warn('[app-updater] Performing initial update check');
-    autoUpdater.checkForUpdates().catch((error) => {
-      console.error('[app-updater] ❌ Initial update check failed:', error.message);
-      if (DEBUG_UPDATER) {
-        console.error('[app-updater:debug] Full error:', error);
-      }
-    });
-  }, INITIAL_DELAY);
+  // Check for updates 3 seconds after launch
+  // const INITIAL_DELAY = 3000;
+  // console.warn(`[app-updater] Will check for updates in ${INITIAL_DELAY / 1000} seconds...`);
+
+  // setTimeout(() => {
+  //   console.warn('[app-updater] Performing initial update check');
+  //   autoUpdater.checkForUpdates().catch((error) => {
+  //     console.error('[app-updater] ❌ Initial update check failed:', error.message);
+  //     if (DEBUG_UPDATER) {
+  //       console.error('[app-updater:debug] Full error:', error);
+  //     }
+  //   });
+  // }, INITIAL_DELAY);
 
   // Check for updates every 4 hours
-  const FOUR_HOURS = 4 * 60 * 60 * 1000;
-  console.warn(`[app-updater] Periodic checks scheduled every ${FOUR_HOURS / 1000 / 60 / 60} hours`);
+  // const FOUR_HOURS = 4 * 60 * 60 * 1000;
+  // console.warn(`[app-updater] Periodic checks scheduled every ${FOUR_HOURS / 1000 / 60 / 60} hours`);
 
-  periodicCheckIntervalId = setInterval(() => {
-    console.warn('[app-updater] Performing periodic update check');
-    autoUpdater.checkForUpdates().catch((error) => {
-      console.error('[app-updater] ❌ Periodic update check failed:', error.message);
-      if (DEBUG_UPDATER) {
-        console.error('[app-updater:debug] Full error:', error);
-      }
-    });
-  }, FOUR_HOURS);
+  // periodicCheckIntervalId = setInterval(() => {
+  //   console.warn('[app-updater] Performing periodic update check');
+  //   autoUpdater.checkForUpdates().catch((error) => {
+  //     console.error('[app-updater] ❌ Periodic update check failed:', error.message);
+  //     if (DEBUG_UPDATER) {
+  //       console.error('[app-updater:debug] Full error:', error);
+  //     }
+  //   });
+  // }, FOUR_HOURS);
 
   console.warn('[app-updater] Auto-updater initialized successfully');
 }
