@@ -28,7 +28,7 @@
     "help": "Help & Feedback"
   },
   "messages": {
-    "initializeToCreateTasks": "Initialize Auto Claude to create tasks"
+    "initializeToCreateTasks": "Initialize Auto Claude Ultimate to create tasks"
   },
   "updateBanner": {
     "title": "Update Available",
