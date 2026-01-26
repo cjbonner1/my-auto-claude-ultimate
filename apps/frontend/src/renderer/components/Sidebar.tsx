@@ -111,8 +111,22 @@ export function Sidebar({
   const [pendingProject, setPendingProject] = useState<Project | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [envConfig, setEnvConfig] = useState<ProjectEnvConfig | null>(null);
+  const [version, setVersion] = useState<string>('');
 
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
+
+  // Fetch app version on mount
+  useEffect(() => {
+    const fetchVersion = async () => {
+      try {
+        const appVersion = await window.electronAPI.getAppVersion();
+        setVersion(appVersion);
+      } catch (error) {
+        console.error('Failed to fetch app version:', error);
+      }
+    };
+    fetchVersion();
+  }, []);
 
   // Load env config when project changes to check GitHub/GitLab enabled state
   useEffect(() => {
@@ -294,8 +308,11 @@ export function Sidebar({
     <TooltipProvider>
       <div className="flex h-full w-64 flex-col bg-sidebar border-r border-border">
         {/* Header with drag area - extra top padding for macOS traffic lights */}
-        <div className="electron-drag flex h-14 items-center px-4 pt-6">
-          <span className="electron-no-drag text-lg font-bold text-primary">Auto Claude</span>
+        <div className="electron-drag flex flex-col px-4 pt-6 pb-2">
+          <span className="electron-no-drag text-lg font-bold text-primary">Auto Claude Ultimate</span>
+          {version && (
+            <span className="electron-no-drag text-xs text-muted-foreground mt-0.5">v{version}</span>
+          )}
         </div>
 
         <Separator className="mt-2" />
