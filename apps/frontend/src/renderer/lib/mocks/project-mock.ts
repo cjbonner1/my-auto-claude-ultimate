@@ -1,8 +1,12 @@
 /**
  * Mock implementation for project operations
+ *
+ * In web mode, attempts to fetch real data from the REST API server.
+ * Falls back to static mock data when the API is unavailable.
  */
 
 import { DEFAULT_PROJECT_SETTINGS } from '../../../shared/constants';
+import { fetchProjects } from '../api-client';
 import { mockProjects } from './mock-data';
 
 export const projectMock = {
@@ -21,10 +25,23 @@ export const projectMock = {
 
   removeProject: async () => ({ success: true }),
 
-  getProjects: async () => ({
-    success: true,
-    data: mockProjects
-  }),
+  getProjects: async () => {
+    // Try to fetch from REST API first
+    const apiProjects = await fetchProjects();
+    if (apiProjects !== null) {
+      return {
+        success: true,
+        data: apiProjects
+      };
+    }
+
+    // Fallback to static mock data when API is unavailable
+    console.warn('[Browser Mock] API unavailable, using static mock data for projects');
+    return {
+      success: true,
+      data: mockProjects
+    };
+  },
 
   updateProjectSettings: async () => ({ success: true }),
 
