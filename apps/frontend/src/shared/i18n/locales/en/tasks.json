@@ -301,5 +301,13 @@
   "referenceImages": {
     "title": "Reference Images (optional)",
     "description": "Add visual references like screenshots or designs to help the AI understand your requirements."
+  },
+  "draggableWindow": {
+    "dragToMove": "Drag to move",
+    "resetPosition": "Reset position",
+    "positionSaved": "Position saved",
+    "dragging": "Dragging...",
+    "dragHandle": "Drag handle - click and drag to move window",
+    "positionReset": "Window position reset to default"
   }
 }
