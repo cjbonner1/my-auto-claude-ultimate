@@ -52,6 +52,7 @@ import { setupErrorLogging } from './app-logger';
 import { initSentryMain } from './sentry';
 import { preWarmToolCache } from './cli-tool-manager';
 import { initializeClaudeProfileManager } from './claude-profile-manager';
+import { startApiServer, stopApiServer } from './api-server';
 import type { AppSettings } from '../shared/types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -414,6 +415,17 @@ app.whenReady().then(() => {
   // Create window
   createWindow();
 
+  // Start REST API server for web mode (non-blocking)
+  // This allows the web UI (npm run dev:web) to access real project data
+  startApiServer()
+    .then(() => {
+      console.log('[main] REST API server initialized');
+    })
+    .catch((error) => {
+      // Don't block Electron startup if API server fails
+      console.warn('[main] REST API server failed to start (web mode will use mock data):', error);
+    });
+
   // Pre-warm CLI tool cache in background (non-blocking)
   // This ensures CLI detection is done before user needs it
   // Include all commonly used tools to prevent sync blocking on first use
@@ -506,6 +518,9 @@ app.on('before-quit', async () => {
   const usageMonitor = getUsageMonitor();
   usageMonitor.stop();
   console.warn('[main] Usage monitor stopped');
+
+  // Stop REST API server
+  await stopApiServer();
 
   // Kill all running agent processes
   if (agentManager) {
