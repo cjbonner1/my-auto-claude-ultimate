@@ -146,6 +146,8 @@ export const TaskCard = memo(function TaskCard({
   const isRunning = task.status === 'in_progress';
   const executionPhase = task.executionProgress?.phase;
   const hasActiveExecution = executionPhase && executionPhase !== 'idle' && executionPhase !== 'complete' && executionPhase !== 'failed';
+  // Show phase badge for ALL in_progress tasks (not just those with active non-idle phases)
+  const shouldShowPhase = isRunning && executionPhase && !['complete', 'failed'].includes(executionPhase);
 
   // Check if task is in human_review but has no completed subtasks (crashed/incomplete)
   const isIncomplete = isIncompleteHumanReview(task);
@@ -475,8 +477,8 @@ export const TaskCard = memo(function TaskCard({
                 {t('status.archived')}
               </Badge>
             )}
-            {/* Execution phase badge - shown when actively running */}
-            {hasActiveExecution && executionPhase && !isStuck && !isIncomplete && (
+            {/* Execution phase badge - shown for all in_progress tasks */}
+            {shouldShowPhase && executionPhase && !isStuck && !isIncomplete && (
               <Badge
                 variant="outline"
                 className={cn(
@@ -489,7 +491,7 @@ export const TaskCard = memo(function TaskCard({
               </Badge>
             )}
              {/* Status badge - hide when execution phase badge is showing */}
-             {!hasActiveExecution && (
+             {!shouldShowPhase && (
                <>
                   {task.status === 'done' ? (
                     <Badge
