@@ -308,15 +308,13 @@ export function Sidebar({
     <TooltipProvider>
       <div className="flex h-full w-64 flex-col bg-sidebar border-r border-border">
         {/* Header with drag area - extra top padding for macOS traffic lights */}
-        <div className="electron-drag flex flex-col px-4 pt-6 pb-2">
+        {/* Traffic lights are at y:10 with ~14px height, so pt-10 (40px) ensures proper clearance */}
+        <div className="electron-drag flex flex-col px-4 pt-10 pb-3">
           <span className="electron-no-drag text-lg font-bold text-primary">Auto Claude Ultimate</span>
           {version && (
             <span className="electron-no-drag text-xs text-muted-foreground mt-0.5">v{version}</span>
           )}
         </div>
-
-        <Separator className="mt-2" />
-
 
         <Separator />
 
