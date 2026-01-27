@@ -34,7 +34,7 @@ import { TaskModalLayout } from './task-form/TaskModalLayout';
 import { TaskFormFields } from './task-form/TaskFormFields';
 import { type FileReferenceData } from './task-form/useImageUpload';
 import { persistUpdateTask } from '../stores/task-store';
-import type { Task, ImageAttachment, TaskCategory, TaskPriority, TaskComplexity, TaskImpact, ModelType, ThinkingLevel } from '../../shared/types';
+import type { Task, ImageAttachment, TaskCategory, TaskPriority, TaskComplexity, TaskImpact, ModelType, ThinkingLevel, YoloMode } from '../../shared/types';
 import {
   DEFAULT_AGENT_PROFILES,
   DEFAULT_PHASE_MODELS,
@@ -112,6 +112,12 @@ export function TaskEditDialog({ task, open, onOpenChange, onSaved }: TaskEditDi
     task.metadata?.requireReviewBeforeCoding ?? false
   );
 
+  // Focus Mode
+  const [focusMode, setFocusMode] = useState(task.metadata?.focusMode ?? false);
+
+  // YOLO Mode
+  const [yoloMode, setYoloMode] = useState<YoloMode | ''>(task.metadata?.yoloMode || '');
+
   // Reset form when task changes or dialog opens
   useEffect(() => {
     if (open) {
@@ -152,6 +158,8 @@ export function TaskEditDialog({ task, open, onOpenChange, onSaved }: TaskEditDi
 
       setImages(task.metadata?.attachedImages || []);
       setRequireReviewBeforeCoding(task.metadata?.requireReviewBeforeCoding ?? false);
+      setFocusMode(task.metadata?.focusMode ?? false);
+      setYoloMode(task.metadata?.yoloMode || '');
       setError(null);
 
       // Auto-expand classification if it has content
@@ -196,6 +204,8 @@ export function TaskEditDialog({ task, open, onOpenChange, onSaved }: TaskEditDi
       model !== (task.metadata?.model || '') ||
       thinkingLevel !== (task.metadata?.thinkingLevel || '') ||
       requireReviewBeforeCoding !== (task.metadata?.requireReviewBeforeCoding ?? false) ||
+      focusMode !== (task.metadata?.focusMode ?? false) ||
+      yoloMode !== (task.metadata?.yoloMode || '') ||
       JSON.stringify(images) !== JSON.stringify(task.metadata?.attachedImages || []) ||
       JSON.stringify(phaseModels) !== JSON.stringify(task.metadata?.phaseModels || DEFAULT_PHASE_MODELS) ||
       JSON.stringify(phaseThinking) !== JSON.stringify(task.metadata?.phaseThinking || DEFAULT_PHASE_THINKING);
@@ -224,6 +234,8 @@ export function TaskEditDialog({ task, open, onOpenChange, onSaved }: TaskEditDi
     // Always set attachedImages to persist removal when all images are deleted
     metadataUpdates.attachedImages = images.length > 0 ? images : [];
     metadataUpdates.requireReviewBeforeCoding = requireReviewBeforeCoding;
+    metadataUpdates.focusMode = focusMode;
+    if (yoloMode) metadataUpdates.yoloMode = yoloMode as YoloMode;
 
     const success = await persistUpdateTask(task.id, {
       title: trimmedTitle,
@@ -301,6 +313,10 @@ export function TaskEditDialog({ task, open, onOpenChange, onSaved }: TaskEditDi
         onImagesChange={setImages}
         requireReviewBeforeCoding={requireReviewBeforeCoding}
         onRequireReviewChange={setRequireReviewBeforeCoding}
+        focusMode={focusMode}
+        onFocusModeChange={setFocusMode}
+        yoloMode={yoloMode}
+        onYoloModeChange={setYoloMode}
         disabled={isSaving}
         error={error}
         onError={setError}

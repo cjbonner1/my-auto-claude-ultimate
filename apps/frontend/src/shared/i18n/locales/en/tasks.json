@@ -226,6 +226,25 @@
     "classificationOptional": "Classification (optional)",
     "requireReviewLabel": "Require human review before coding",
     "requireReviewDescription": "When enabled, you'll be prompted to review the spec and implementation plan before the coding phase begins. This allows you to approve, request changes, or provide feedback.",
+    "focusMode": {
+      "label": "Focus Mode",
+      "description": "Run this task with enhanced focus: single-task execution with regression testing after each subtask. Ideal for critical features requiring extra verification."
+    },
+    "yoloMode": {
+      "label": "YOLO Mode",
+      "description": "Adjust testing behavior for rapid prototyping. Use with caution - skipping tests can lead to undetected bugs.",
+      "warning": "Testing is reduced or disabled. Code quality may be affected.",
+      "options": {
+        "standard": "Standard",
+        "standard_description": "Full testing enabled - all browser and integration tests run",
+        "yolo": "YOLO",
+        "yolo_description": "Skip all testing for maximum speed",
+        "yolo_review": "YOLO + Review",
+        "yolo_review_description": "Skip testing, but trigger code review every 5 tasks",
+        "yolo_staged": "YOLO Staged",
+        "yolo_staged_description": "Skip testing until 75% complete, then full testing"
+      }
+    },
     "errors": {
       "descriptionRequired": "Please provide a description",
       "maxImagesReached": "Maximum of 5 images allowed",

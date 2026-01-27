@@ -11,12 +11,13 @@
  */
 import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Image as ImageIcon, X, Camera } from 'lucide-react';
+import { ChevronDown, ChevronUp, Image as ImageIcon, X, Camera, AlertTriangle } from 'lucide-react';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { Checkbox } from '../ui/checkbox';
 import { Button } from '../ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { AgentProfileSelector } from '../AgentProfileSelector';
 import { ClassificationFields } from './ClassificationFields';
 import { useImageUpload, type FileReferenceData } from './useImageUpload';
@@ -31,7 +32,8 @@ import type {
   TaskImpact,
   ImageAttachment,
   ModelType,
-  ThinkingLevel
+  ThinkingLevel,
+  YoloMode
 } from '../../../shared/types';
 import type { PhaseModelConfig, PhaseThinkingConfig } from '../../../shared/types/settings';
 
@@ -81,6 +83,14 @@ interface TaskFormFieldsProps {
   requireReviewBeforeCoding: boolean;
   onRequireReviewChange: (require: boolean) => void;
 
+  // Focus Mode
+  focusMode: boolean;
+  onFocusModeChange: (enabled: boolean) => void;
+
+  // YOLO Mode
+  yoloMode: YoloMode | '';
+  onYoloModeChange: (mode: YoloMode) => void;
+
   // Form state
   disabled?: boolean;
   error?: string | null;
@@ -128,6 +138,10 @@ export function TaskFormFields({
   onImagesChange,
   requireReviewBeforeCoding,
   onRequireReviewChange,
+  focusMode,
+  onFocusModeChange,
+  yoloMode,
+  onYoloModeChange,
   disabled = false,
   error,
   onError,
@@ -455,6 +469,88 @@ export function TaskFormFields({
               {t('tasks:form.requireReviewDescription')}
             </p>
           </div>
+        </div>
+
+        {/* Focus Mode Toggle */}
+        <div className="flex items-start gap-3 p-4 rounded-lg border border-border bg-muted/30">
+          <Checkbox
+            id={`${prefix}focus-mode`}
+            checked={focusMode}
+            onCheckedChange={(checked) => onFocusModeChange(checked === true)}
+            disabled={disabled}
+            className="mt-0.5"
+          />
+          <div className="flex-1 space-y-1">
+            <Label
+              htmlFor={`${prefix}focus-mode`}
+              className="text-sm font-medium text-foreground cursor-pointer"
+            >
+              {t('tasks:form.focusMode.label')}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {t('tasks:form.focusMode.description')}
+            </p>
+          </div>
+        </div>
+
+        {/* YOLO Mode Selector */}
+        <div className={cn(
+          'space-y-3 p-4 rounded-lg border',
+          yoloMode && yoloMode !== 'standard'
+            ? 'border-amber-500/30 bg-amber-500/5'
+            : 'border-border bg-muted/30'
+        )}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {yoloMode && yoloMode !== 'standard' && (
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+              )}
+              <Label
+                htmlFor={`${prefix}yolo-mode`}
+                className={cn(
+                  'text-sm font-medium',
+                  yoloMode && yoloMode !== 'standard' ? 'text-amber-200' : 'text-foreground'
+                )}
+              >
+                {t('tasks:form.yoloMode.label')}
+              </Label>
+            </div>
+            <Select
+              value={yoloMode || 'standard'}
+              onValueChange={(value) => onYoloModeChange(value as YoloMode)}
+              disabled={disabled}
+            >
+              <SelectTrigger id={`${prefix}yolo-mode`} className="w-40 h-9">
+                <SelectValue placeholder={t('tasks:form.yoloMode.options.standard')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="standard">
+                  {t('tasks:form.yoloMode.options.standard')}
+                </SelectItem>
+                <SelectItem value="yolo">
+                  {t('tasks:form.yoloMode.options.yolo')}
+                </SelectItem>
+                <SelectItem value="yolo_review">
+                  {t('tasks:form.yoloMode.options.yolo_review')}
+                </SelectItem>
+                <SelectItem value="yolo_staged">
+                  {t('tasks:form.yoloMode.options.yolo_staged')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <p className={cn(
+            'text-xs',
+            yoloMode && yoloMode !== 'standard' ? 'text-amber-400/80' : 'text-muted-foreground'
+          )}>
+            {t('tasks:form.yoloMode.description')}
+          </p>
+          {yoloMode && yoloMode !== 'standard' && (
+            <p className="text-xs text-amber-500 font-medium flex items-center gap-1">
+              <AlertTriangle className="h-3 w-3" />
+              {t('tasks:form.yoloMode.warning')}
+            </p>
+          )}
         </div>
 
         {/* Error Display */}
