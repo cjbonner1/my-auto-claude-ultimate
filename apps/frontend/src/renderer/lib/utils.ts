@@ -39,6 +39,35 @@ export function formatRelativeTime(date: Date): string {
 }
 
 /**
+ * Format elapsed time in milliseconds to human-readable duration
+ * @param elapsedMs Elapsed time in milliseconds
+ * @returns Human-readable duration string (e.g., "5m 23s", "1h 12m", "2h 45m")
+ */
+export function formatElapsedTime(elapsedMs: number | null | undefined): string {
+  // Handle null/undefined/negative values
+  if (elapsedMs == null || elapsedMs < 0) return '--';
+
+  const totalSeconds = Math.floor(elapsedMs / 1000);
+  const seconds = totalSeconds % 60;
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  const minutes = totalMinutes % 60;
+  const hours = Math.floor(totalMinutes / 60);
+
+  // Less than a minute - show seconds only
+  if (totalMinutes === 0) {
+    return `${seconds}s`;
+  }
+
+  // Less than an hour - show minutes and seconds
+  if (hours === 0) {
+    return `${minutes}m ${seconds}s`;
+  }
+
+  // An hour or more - show hours and minutes
+  return `${hours}h ${minutes}m`;
+}
+
+/**
  * Sanitize and extract plain text from markdown content.
  * Strips markdown formatting and collapses whitespace for clean display in UI.
  * @param text The text that might contain markdown

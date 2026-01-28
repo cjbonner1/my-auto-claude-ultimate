@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
-import { cn, formatRelativeTime, sanitizeMarkdownForDisplay } from '../lib/utils';
+import { cn, formatRelativeTime, formatElapsedTime, sanitizeMarkdownForDisplay } from '../lib/utils';
 import { PhaseProgressIndicator } from './PhaseProgressIndicator';
 import {
   TASK_CATEGORY_LABELS,
@@ -136,14 +136,18 @@ export const TaskCard = memo(function TaskCard({
   const { t } = useTranslation(['tasks', 'errors']);
   const [isStuck, setIsStuck] = useState(false);
   const [isRecovering, setIsRecovering] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const stuckCheckRef = useRef<{ timeout: NodeJS.Timeout | null; interval: NodeJS.Timeout | null }>({
     timeout: null,
     interval: null
   });
+  const elapsedTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const isRunning = task.status === 'in_progress';
   const executionPhase = task.executionProgress?.phase;
   const hasActiveExecution = executionPhase && executionPhase !== 'idle' && executionPhase !== 'complete' && executionPhase !== 'failed';
+  // Show phase badge for ALL in_progress tasks (not just those with active non-idle phases)
+  const shouldShowPhase = isRunning && executionPhase && !['complete', 'failed'].includes(executionPhase);
 
   // Check if task is in human_review but has no completed subtasks (crashed/incomplete)
   const isIncomplete = isIncompleteHumanReview(task);
@@ -272,6 +276,47 @@ export const TaskCard = memo(function TaskCard({
       if (debounceTimeout) clearTimeout(debounceTimeout);
     };
   }, [isRunning, performStuckCheck]);
+
+  // Elapsed time timer - updates every second while task is running
+  useEffect(() => {
+    if (!isRunning) {
+      // Reset elapsed time when not running
+      setElapsedMs(null);
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+      return;
+    }
+
+    // Calculate elapsed time from startedAt
+    const calculateElapsed = () => {
+      const startTime = task.executionProgress?.startedAt;
+      if (startTime) {
+        const startMs = new Date(startTime).getTime();
+        const now = Date.now();
+        const elapsed = now - startMs;
+        // Only update if positive (handle clock skew edge case)
+        setElapsedMs(elapsed > 0 ? elapsed : 0);
+      } else {
+        // No startedAt available, show placeholder
+        setElapsedMs(null);
+      }
+    };
+
+    // Initial calculation
+    calculateElapsed();
+
+    // Update every second
+    elapsedTimerRef.current = setInterval(calculateElapsed, 1000);
+
+    return () => {
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+    };
+  }, [isRunning, task.executionProgress?.startedAt]);
 
   const handleStartStop = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -432,8 +477,8 @@ export const TaskCard = memo(function TaskCard({
                 {t('status.archived')}
               </Badge>
             )}
-            {/* Execution phase badge - shown when actively running */}
-            {hasActiveExecution && executionPhase && !isStuck && !isIncomplete && (
+            {/* Execution phase badge - shown for all in_progress tasks */}
+            {shouldShowPhase && executionPhase && !isStuck && !isIncomplete && (
               <Badge
                 variant="outline"
                 className={cn(
@@ -446,7 +491,7 @@ export const TaskCard = memo(function TaskCard({
               </Badge>
             )}
              {/* Status badge - hide when execution phase badge is showing */}
-             {!hasActiveExecution && (
+             {!shouldShowPhase && (
                <>
                   {task.status === 'done' ? (
                     <Badge
@@ -545,7 +590,13 @@ export const TaskCard = memo(function TaskCard({
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Clock className="h-3 w-3" />
-            <span>{relativeTime}</span>
+            {isRunning ? (
+              <span className="font-medium text-primary" title={t('tasks:elapsedTime.running', { time: formatElapsedTime(elapsedMs) })}>
+                {formatElapsedTime(elapsedMs)}
+              </span>
+            ) : (
+              <span>{relativeTime}</span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">

@@ -143,6 +143,30 @@
       "qa": "QA"
     }
   },
+  "elapsedTime": {
+    "justNow": "just now",
+    "seconds": "{{count}}s",
+    "minutes": "{{count}}m",
+    "hours": "{{count}}h",
+    "days": "{{count}}d",
+    "minutesSeconds": "{{minutes}}m {{seconds}}s",
+    "hoursMinutes": "{{hours}}h {{minutes}}m",
+    "daysHours": "{{days}}d {{hours}}h",
+    "running": "Running for {{time}}",
+    "completed": "Completed in {{time}}",
+    "started": "Started {{time}} ago",
+    "unknown": "Unknown"
+  },
+  "taskStatus": {
+    "notStarted": "Not started",
+    "running": "Running",
+    "paused": "Paused",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "waiting": "Waiting",
+    "queued": "Queued"
+  },
   "files": {
     "title": "Files",
     "tab": "Files",

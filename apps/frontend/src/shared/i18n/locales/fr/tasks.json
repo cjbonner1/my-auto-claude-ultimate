@@ -142,6 +142,30 @@
       "qa": "QA"
     }
   },
+  "elapsedTime": {
+    "justNow": "à l'instant",
+    "seconds": "{{count}}s",
+    "minutes": "{{count}}m",
+    "hours": "{{count}}h",
+    "days": "{{count}}j",
+    "minutesSeconds": "{{minutes}}m {{seconds}}s",
+    "hoursMinutes": "{{hours}}h {{minutes}}m",
+    "daysHours": "{{days}}j {{hours}}h",
+    "running": "En cours depuis {{time}}",
+    "completed": "Terminé en {{time}}",
+    "started": "Démarré il y a {{time}}",
+    "unknown": "Inconnu"
+  },
+  "taskStatus": {
+    "notStarted": "Non démarré",
+    "running": "En cours",
+    "paused": "En pause",
+    "completed": "Terminé",
+    "failed": "Échoué",
+    "cancelled": "Annulé",
+    "waiting": "En attente",
+    "queued": "En file d'attente"
+  },
   "files": {
     "title": "Fichiers",
     "tab": "Fichiers",

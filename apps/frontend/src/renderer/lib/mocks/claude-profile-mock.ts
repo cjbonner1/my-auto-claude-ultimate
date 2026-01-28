@@ -63,9 +63,30 @@ export const claudeProfileMock = {
   retryWithProfile: async () => ({ success: true }),
 
   // Usage Monitoring (Proactive Account Switching)
+  // Provide sample usage data for browser development mode
   requestUsageUpdate: async () => ({
     success: true,
-    data: null
+    data: {
+      sessionPercent: 42,
+      weeklyPercent: 28,
+      sessionResetTime: undefined,
+      weeklyResetTime: undefined,
+      sessionResetTimestamp: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(), // 3 hours from now
+      weeklyResetTimestamp: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(), // 5 days from now
+      profileId: 'default',
+      profileName: 'Default Profile',
+      profileEmail: 'developer@example.com',
+      fetchedAt: new Date(),
+      limitType: 'session' as const,
+      usageWindows: {
+        sessionWindowLabel: '5-hour',
+        weeklyWindowLabel: '7-day'
+      },
+      sessionUsageValue: 4200,
+      sessionUsageLimit: 10000,
+      weeklyUsageValue: 28000,
+      weeklyUsageLimit: 100000
+    }
   }),
 
   onUsageUpdated: () => () => {},

@@ -17,6 +17,19 @@ import { useTranslation } from 'react-i18next';
 import { formatTimeRemaining, localizeUsageWindowLabel, hasHardcodedText } from '../../shared/utils/format-time';
 import type { ClaudeUsageSnapshot } from '../../shared/types/agent';
 
+/**
+ * Safely get a numeric percentage value, handling undefined/NaN cases
+ * @param value - The percentage value to validate
+ * @returns A valid number (0-100) or 0 if invalid
+ */
+function safePercent(value: number | undefined | null): number {
+  if (value == null || !Number.isFinite(value)) {
+    return 0;
+  }
+  // Clamp to valid range
+  return Math.max(0, Math.min(100, value));
+}
+
 export function UsageIndicator() {
   const { t, i18n } = useTranslation(['common']);
   const [usage, setUsage] = useState<ClaudeUsageSnapshot | null>(null);
@@ -132,9 +145,13 @@ export function UsageIndicator() {
     );
   }
 
+  // Safely extract percentage values with validation
+  const sessionPercent = safePercent(usage.sessionPercent);
+  const weeklyPercent = safePercent(usage.weeklyPercent);
+
   // Determine color based on session usage (5-hour window)
   // This is what should be shown on the badge per QA feedback
-  const badgeUsage = usage.sessionPercent;
+  const badgeUsage = sessionPercent;
   const badgeColorClasses =
     badgeUsage >= 95 ? 'text-red-500 bg-red-500/10 border-red-500/20' :
     badgeUsage >= 91 ? 'text-orange-500 bg-orange-500/10 border-orange-500/20' :
@@ -155,7 +172,7 @@ export function UsageIndicator() {
   );
 
   // For icon, use the highest of the two windows
-  const maxUsage = Math.max(usage.sessionPercent, usage.weeklyPercent);
+  const maxUsage = Math.max(sessionPercent, weeklyPercent);
   const Icon =
     maxUsage >= 91 ? AlertCircle :
     maxUsage >= 71 ? TrendingUp :
@@ -191,12 +208,12 @@ export function UsageIndicator() {
                   {sessionLabel}
                 </span>
                 <span className={`font-semibold tabular-nums text-xs ${
-                  usage.sessionPercent >= 95 ? 'text-red-500' :
-                  usage.sessionPercent >= 91 ? 'text-orange-500' :
-                  usage.sessionPercent >= 71 ? 'text-yellow-600' :
+                  sessionPercent >= 95 ? 'text-red-500' :
+                  sessionPercent >= 91 ? 'text-orange-500' :
+                  sessionPercent >= 71 ? 'text-yellow-600' :
                   'text-green-600'
                 }`}>
-                  {Math.round(usage.sessionPercent)}%
+                  {Math.round(sessionPercent)}%
                 </span>
               </div>
               {sessionResetTime && (
@@ -209,12 +226,12 @@ export function UsageIndicator() {
               <div className="h-2 bg-muted rounded-full overflow-hidden shadow-inner">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden ${
-                    usage.sessionPercent >= 95 ? 'bg-gradient-to-r from-red-600 to-red-500' :
-                    usage.sessionPercent >= 91 ? 'bg-gradient-to-r from-orange-600 to-orange-500' :
-                    usage.sessionPercent >= 71 ? 'bg-gradient-to-r from-yellow-600 to-yellow-500' :
+                    sessionPercent >= 95 ? 'bg-gradient-to-r from-red-600 to-red-500' :
+                    sessionPercent >= 91 ? 'bg-gradient-to-r from-orange-600 to-orange-500' :
+                    sessionPercent >= 71 ? 'bg-gradient-to-r from-yellow-600 to-yellow-500' :
                     'bg-gradient-to-r from-green-600 to-green-500'
                   }`}
-                  style={{ width: `${Math.min(usage.sessionPercent, 100)}%` }}
+                  style={{ width: `${sessionPercent}%` }}
                 >
                   {/* Subtle shine effect */}
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent motion-safe:animate-pulse" />
@@ -239,12 +256,12 @@ export function UsageIndicator() {
                   {weeklyLabel}
                 </span>
                 <span className={`font-semibold tabular-nums text-xs ${
-                  usage.weeklyPercent >= 99 ? 'text-red-500' :
-                  usage.weeklyPercent >= 91 ? 'text-orange-500' :
-                  usage.weeklyPercent >= 71 ? 'text-yellow-600' :
+                  weeklyPercent >= 99 ? 'text-red-500' :
+                  weeklyPercent >= 91 ? 'text-orange-500' :
+                  weeklyPercent >= 71 ? 'text-yellow-600' :
                   'text-green-600'
                 }`}>
-                  {Math.round(usage.weeklyPercent)}%
+                  {Math.round(weeklyPercent)}%
                 </span>
               </div>
               {weeklyResetTime && (
@@ -257,12 +274,12 @@ export function UsageIndicator() {
               <div className="h-2 bg-muted rounded-full overflow-hidden shadow-inner">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden ${
-                    usage.weeklyPercent >= 99 ? 'bg-gradient-to-r from-red-600 to-red-500' :
-                    usage.weeklyPercent >= 91 ? 'bg-gradient-to-r from-orange-600 to-orange-500' :
-                    usage.weeklyPercent >= 71 ? 'bg-gradient-to-r from-yellow-600 to-yellow-500' :
+                    weeklyPercent >= 99 ? 'bg-gradient-to-r from-red-600 to-red-500' :
+                    weeklyPercent >= 91 ? 'bg-gradient-to-r from-orange-600 to-orange-500' :
+                    weeklyPercent >= 71 ? 'bg-gradient-to-r from-yellow-600 to-yellow-500' :
                     'bg-gradient-to-r from-green-600 to-green-500'
                   }`}
-                  style={{ width: `${Math.min(usage.weeklyPercent, 100)}%` }}
+                  style={{ width: `${weeklyPercent}%` }}
                 >
                   {/* Subtle shine effect */}
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent motion-safe:animate-pulse" />
